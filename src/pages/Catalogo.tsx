@@ -1,18 +1,31 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { agregarComentario, getComentarios } from '../services/apiService.js';
+import type { Carta, Categoria, Comentario, Plato, Restaurante, Sesion } from '../types.js';
 
-export default function Catalogo({ restaurante, cartas, categorias, platos, sesion, onAgregar }) {
-  const [cartaActiva, setCartaActiva] = useState(cartas[0]?.id || null);
+interface Props {
+  restaurante: Restaurante;
+  cartas: Carta[];
+  categorias: Categoria[];
+  platos: Plato[];
+  sesion: Sesion | null;
+  onAgregar: (plato: Plato) => { ok: boolean; error?: string };
+}
+
+export default function Catalogo({ restaurante, cartas, categorias, platos, sesion, onAgregar }: Props) {
+  const [cartaActiva, setCartaActiva] = useState<number | null>(cartas[0]?.id ?? null);
   const [aviso, setAviso] = useState('');
-  const [comentarios, setComentarios] = useState(() => getComentarios(restaurante.id));
+  const [comentarios, setComentarios] = useState<Comentario[]>([]);
   const [usuario, setUsuario] = useState(sesion?.nombre || '');
   const [comentario, setComentario] = useState('');
   const [errorCom, setErrorCom] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    setCartaActiva(cartas[0]?.id || null);
-    setComentarios(getComentarios(restaurante.id));
+    setCartaActiva(cartas[0]?.id ?? null);
+    getComentarios(restaurante.id)
+      .then(setComentarios)
+      .catch(() => setComentarios([]));
   }, [restaurante.id, cartas]);
 
   useEffect(() => {
@@ -24,25 +37,28 @@ export default function Catalogo({ restaurante, cartas, categorias, platos, sesi
   const destacados = platosDelResto.filter((p) => p.destacado);
   const categoriasActivas = categorias.filter((cat) => cat.cartas_id === cartaActiva);
 
-  function seleccionarPlato(plato) {
+  function seleccionarPlato(plato: Plato) {
     const res = onAgregar(plato);
-    setAviso(res.ok ? `El producto "${plato.nombre}" ha sido agregado sin problemas.` : res.error);
+    setAviso(res.ok ? `El producto "${plato.nombre}" ha sido agregado sin problemas.` : res.error || 'Error');
     setTimeout(() => setAviso(''), 2800);
   }
 
-  function enviarComentario(e) {
+  async function enviarComentario(e: FormEvent) {
     e.preventDefault();
     setErrorCom('');
+    setEnviando(true);
     try {
-      const nuevo = agregarComentario({ usuario, comentario }, restaurante.id);
+      const nuevo = await agregarComentario({ usuario, comentario }, restaurante.id);
       setComentarios((prev) => [nuevo, ...prev]);
       setComentario('');
     } catch (err) {
-      setErrorCom(err.message);
+      setErrorCom((err as Error).message);
+    } finally {
+      setEnviando(false);
     }
   }
 
-  function rutaFotoPlato(foto) {
+  function rutaFotoPlato(foto: string): string {
     return foto ? `/imagenes/cod${restaurante.id}/${foto}` : '/img/carta_comodin.png';
   }
 
@@ -147,7 +163,7 @@ export default function Catalogo({ restaurante, cartas, categorias, platos, sesi
             {errorCom && <div className="alert error">{errorCom}</div>}
             <label>Nombre<input value={usuario} onChange={(e) => setUsuario(e.target.value)} required /></label>
             <label>Comentario<textarea rows={3} value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Escribe tu comentario sobre el restaurante..." required /></label>
-            <button type="submit" className="btn-success">Comentar</button>
+            <button type="submit" className="btn-success" disabled={enviando}>{enviando ? 'Enviando...' : 'Comentar'}</button>
           </form>
         ) : (
           <p className="muted"><Link to="/auth" className="link-accent">Inicia sesión</Link> para publicar un comentario.</p>

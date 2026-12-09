@@ -1,15 +1,24 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { ItemCarrito, Restaurante } from '../types.js';
 import { calcularTotalCarrito } from '../utils/validators.js';
 
-export default function Carrito({ restaurante, carrito, onCambiarCantidad, onQuitar, onVaciar }) {
+interface Props {
+  restaurante: Restaurante;
+  carrito: ItemCarrito[];
+  onCambiarCantidad: (id: number, nuevaCantidad: number) => { ok: boolean; error?: string };
+  onQuitar: (id: number) => void;
+  onVaciar: () => void;
+}
+
+export default function Carrito({ restaurante, carrito, onCambiarCantidad, onQuitar, onVaciar }: Props) {
   const [error, setError] = useState('');
   const total = carrito.length > 0 ? calcularTotalCarrito(carrito) : 0;
 
-  function actualizar(id, nuevaCantidad) {
+  function actualizar(id: number, nuevaCantidad: number) {
     setError('');
     const res = onCambiarCantidad(id, nuevaCantidad);
-    if (!res.ok) setError(res.error);
+    if (!res.ok) setError(res.error || 'Cantidad inválida');
   }
 
   return (

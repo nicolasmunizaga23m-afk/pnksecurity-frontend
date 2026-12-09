@@ -1,23 +1,41 @@
-export function validarEmail(email) {
+export function validarEmail(email: unknown): boolean {
   if (typeof email !== 'string') return false;
   const limpio = email.trim();
   if (!limpio || limpio.length > 120) return false;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(limpio);
 }
 
-export function validarPassword(password) {
+export function validarPassword(password: unknown): boolean {
   if (typeof password !== 'string') return false;
   return password.length >= 8 && password.length <= 64;
 }
 
-export function validarPlato({ nombre, precio, tiempo = '', puntuacion = 5, categorias_id, descripcion = '', observaciones = '' }) {
-  const nombreLimpio = typeof nombre === 'string' ? nombre.trim() : '';
-  const descLimpia = typeof descripcion === 'string' ? descripcion.trim() : '';
-  const obsLimpia = typeof observaciones === 'string' ? observaciones.trim() : '';
-  const tiempoLimpio = typeof tiempo === 'string' ? tiempo.trim() : '';
-  const precioNum = Number(precio);
-  const notaNum = Number(puntuacion);
-  const catId = Number(categorias_id);
+export interface PlatoValidado {
+  nombre: string;
+  precio: number;
+  tiempo: string;
+  puntuacion: number;
+  categorias_id: number;
+  descripcion: string;
+  observaciones: string;
+}
+
+export function validarPlato(datos: {
+  nombre?: unknown;
+  precio?: unknown;
+  tiempo?: unknown;
+  puntuacion?: unknown;
+  categorias_id?: unknown;
+  descripcion?: unknown;
+  observaciones?: unknown;
+}): PlatoValidado {
+  const nombreLimpio = typeof datos.nombre === 'string' ? datos.nombre.trim() : '';
+  const descLimpia = typeof datos.descripcion === 'string' ? datos.descripcion.trim() : '';
+  const obsLimpia = typeof datos.observaciones === 'string' ? datos.observaciones.trim() : '';
+  const tiempoLimpio = typeof datos.tiempo === 'string' ? datos.tiempo.trim() : '';
+  const precioNum = Number(datos.precio);
+  const notaNum = datos.puntuacion === undefined ? 5 : Number(datos.puntuacion);
+  const catId = Number(datos.categorias_id);
 
   if (nombreLimpio.length < 3 || nombreLimpio.length > 100) {
     throw new Error('El nombre del plato debe tener entre 3 y 100 caracteres.');
@@ -46,7 +64,7 @@ export function validarPlato({ nombre, precio, tiempo = '', puntuacion = 5, cate
   };
 }
 
-export function validarCantidadCarrito(cantidad) {
+export function validarCantidadCarrito(cantidad: unknown): number {
   const cant = Number(cantidad);
   if (!Number.isInteger(cant) || cant < 1 || cant > 20) {
     throw new Error('La cantidad debe ser un entero entre 1 y 20.');
@@ -54,7 +72,7 @@ export function validarCantidadCarrito(cantidad) {
   return cant;
 }
 
-export function calcularTotalCarrito(items) {
+export function calcularTotalCarrito(items: Array<{ precio: unknown; cantidad: unknown }>): number {
   if (!Array.isArray(items)) {
     throw new Error('El carrito debe ser una lista válida.');
   }
@@ -68,9 +86,9 @@ export function calcularTotalCarrito(items) {
   }, 0);
 }
 
-export function validarComentario({ usuario, comentario }) {
-  const autorLimpio = typeof usuario === 'string' ? usuario.trim() : '';
-  const textoLimpio = typeof comentario === 'string' ? comentario.trim() : '';
+export function validarComentario(datos: { usuario?: unknown; comentario?: unknown }): { usuario: string; comentario: string } {
+  const autorLimpio = typeof datos.usuario === 'string' ? datos.usuario.trim() : '';
+  const textoLimpio = typeof datos.comentario === 'string' ? datos.comentario.trim() : '';
 
   if (autorLimpio.length < 2 || autorLimpio.length > 60) {
     throw new Error('El nombre debe tener entre 2 y 60 caracteres.');
